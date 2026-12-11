@@ -19,10 +19,9 @@ def send_verification_email(user: Any) -> None:
     token = default_token_generator.make_token(user)
 
     # 3. ◄ CHANGE HERE: Point directly to your Frontend Web URL path router!
-    # In production, swap 'localhost:3000' with your live domain (e.g., https://myfrontend.com)
-    FRONTEND_DOMAIN = "http://localhost:3000"
+    # Set FRONTEND_DOMAIN in the environment to your live domain
     frontend_verification_url = (
-        f"{FRONTEND_DOMAIN}/verify-account?uid={uid}&token={token}"
+        f"{settings.FRONTEND_DOMAIN}/verify-account?uid={uid}&token={token}"
     )
 
     subject = "Verify Your Email Address"
@@ -53,8 +52,7 @@ def send_password_reset_email(user: Any) -> None:
     token = default_token_generator.make_token(user)
 
     # 3. Point to your frontend reset page
-    FRONTEND_DOMAIN = "http://localhost:3000"
-    frontend_reset_url = f"{FRONTEND_DOMAIN}/reset-password?uid={uid}&token={token}"
+    frontend_reset_url = f"{settings.FRONTEND_DOMAIN}/reset-password?uid={uid}&token={token}"
 
     subject = "Reset Your Password"
     message = (

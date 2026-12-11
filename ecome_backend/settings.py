@@ -27,9 +27,19 @@ load_dotenv(BASE_DIR / '.env')
 SECRET_KEY = os.environ['SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Off unless DEBUG=True is set in the environment (or local .env).
+DEBUG = os.environ.get('DEBUG', 'False').lower() in ('true', '1', 'yes')
 
-ALLOWED_HOSTS = []
+# Extra domains can be added as a comma-separated ALLOWED_HOSTS variable.
+ALLOWED_HOSTS = [
+    host.strip() for host in os.environ.get('ALLOWED_HOSTS', '').split(',') if host.strip()
+]
+# Render sets this to the service's onrender.com hostname.
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    # Render terminates HTTPS at its proxy.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Application definition
@@ -41,6 +51,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
     'corsheaders',
     'debug_toolbar',
     'store',
@@ -48,6 +59,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'debug_toolbar.middleware.DebugToolbarMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -141,6 +153,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+# Serve app static files (e.g. the admin) without a collectstatic step.
+WHITENOISE_USE_FINDERS = True
 
 # Email configuration
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
@@ -166,6 +181,9 @@ else:
     )
     DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'webmaster@localhost')
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-]
+# Frontend site: used for CORS and for links in emails
+FRONTEND_DOMAIN = os.environ.get('FRONTEND_DOMAIN', 'http://localhost:5173').strip().rstrip('/')
+if '://' not in FRONTEND_DOMAIN:
+    FRONTEND_DOMAIN = f'https://{FRONTEND_DOMAIN}'
+
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys(["http://localhost:5173", FRONTEND_DOMAIN]))
